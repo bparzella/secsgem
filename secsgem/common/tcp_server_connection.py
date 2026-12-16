@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import errno
 import select
 import socket
 import threading
@@ -151,7 +152,12 @@ class TcpServerConnection(TcpConnection):
                 except Exception:  # pylint: disable=broad-except
                     self._logger.exception("ignoring exception for on_connection_established handler")
 
-                server_sock.shutdown(socket.SHUT_RDWR)
+                try:
+                    server_sock.shutdown(socket.SHUT_RDWR)
+                except OSError as exc:
+                    # shutdown on a listening socket fails with ENOTCONN on Windows and macOS, it is closed below anyway
+                    if exc.errno != errno.ENOTCONN:
+                        raise
                 return
         finally:
             server_sock.close()
