@@ -183,10 +183,11 @@ class HsmsProtocol(secsgem.common.Protocol[HsmsMessage, HsmsBlock]):  # pylint: 
         """
         self._connected = True
 
-        self._thread.start()
-
-        # update connection state
+        # update connection state before starting the receiver, so a message received right after the connection
+        # was established (e.g. a select request from the active side) is handled in the connected state
         self._connection_state.connect()
+
+        self._thread.start()
 
         self.events.fire("connected", {"connection": self})
 

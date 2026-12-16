@@ -166,6 +166,24 @@ class TestHsmsProtocolHandlerPassive(unittest.TestCase):
 
         print(self.client)
 
+    def testSelectReceivedRightAfterConnect(self):
+        # the active side sends its select request immediately, so it can be received as soon as the receiver runs
+        selected = threading.Event()
+        self.client.events.communicating += lambda _: selected.set()
+
+        start_receiver = self.client._thread.start
+
+        def start_receiver_and_receive_select():
+            start_receiver()
+            self.settings.connection.simulate_message(secsgem.hsms.HsmsMessage(secsgem.hsms.HsmsSelectReqHeader(1), b""))
+            self.settings.connection.expect_block(system_id=1)
+
+        self.client._thread.start = start_receiver_and_receive_select
+
+        self.settings.connection.simulate_connect()
+
+        self.assertTrue(selected.wait(2))
+
 
 class TestHsmsProtocolActive(unittest.TestCase):
     def setUp(self):
